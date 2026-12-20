@@ -21,9 +21,7 @@ Use the [wiki connection instructions](https://github.com/Device-Research-Lab/Kn
 
 ## Set DRL_MCP_TOKEN
 
-Read [Token setup for macOS, Windows and Linux](references/token-setup.md) before configuring credentials. Choose the user's OS, shell and launch method. For one session use a hidden prompt. For persistence prefer macOS Keychain, Windows DPAPI or Linux Secret Service and load the value at client startup. For macOS Dock launches see the separate login instructions. A terminal export only reaches processes launched from that environment.
-
-Have the authorized reader enter the token locally. GitHub Actions secrets are unavailable to local clients. Never ask for the token in chat, print it or place the value in settings, shell history or repository files. Use the presence checks in the guide. If missing, register the variable reference and leave authenticated verification pending. Get authorization before changing startup files or broadly sharing a variable with other apps.
+Show only the relevant OS section of [Permanent token setup](references/token-setup.md). Have the reader enter the token locally. Keep it out of chat, logs and configuration files. Ask before editing startup files. Restart the client before verification. GitHub Actions secrets are unavailable locally.
 
 ## Register the wiki
 
