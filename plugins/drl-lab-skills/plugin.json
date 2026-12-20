@@ -1,6 +1,6 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "drl-lab-skills",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "description": "Shared skills and workflows for the Device Research Lab."
 }

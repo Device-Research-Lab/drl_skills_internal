@@ -1,6 +1,6 @@
 ---
 name: add-mcp-servers
-description: Add, update, verify or troubleshoot one or more existing MCP servers in Codex or Claude Code. Discover DRL servers on GitHub and ask which to install when unspecified. Supports remote HTTP and local stdio. For hosting or deployment use host-and-submit-mcp-servers.
+description: Add, update, verify or troubleshoot one or more existing MCP servers in Codex or Claude Code. Troubleshoot ChatGPT Desktop sign-in and “Startup failed” errors. Discover DRL servers on GitHub and ask which to install when unspecified. Supports remote HTTP and local stdio. For hosting or deployment use host-and-submit-mcp-servers.
 ---
 
 # Add MCP servers to Codex and Claude Code
@@ -49,9 +49,19 @@ codex mcp add <alias> -- <absolute-executable> <args>
 claude mcp add --scope local --transport stdio <alias> -- <absolute-executable> <args>
 ~~~
 
+## ChatGPT Desktop sign-in and “Startup failed”
+
+Codex and ChatGPT Desktop maintain separate OAuth sessions. A successful Codex login or lookup confirms access only in Codex. If the user also wants to use the server in ChatGPT Desktop, check authorization there for each selected server. Never copy tokens between clients.
+
+If ChatGPT Desktop shows “Startup failed” for an existing OAuth connection, missing or expired authorization is one possible cause.
+
+1. Open the existing connection in the intended ChatGPT workspace. If prompted, let the user sign in or reconnect there and approve the requested access with the appropriate account.
+2. Start a new ChatGPT conversation, select the server and run a documented read-only lookup. Report whether it returned the expected result. If the user must complete sign-in or the test, mark that client as pending.
+3. If startup still fails, collect the redacted error and check workspace permissions, OAuth discovery, endpoint availability and the status codes below before reinstalling or changing the deployment. Leave working connections in other clients alone.
+
 ## Verify and report
 
-1. Start a fresh session for each requested client. Use `/mcp` to check the selected connection and discovered tools. Confirm actual connectivity separately from a saved configuration.
+1. Start a fresh session for each requested client. In Codex or Claude Code, use `/mcp` to check the selected connection and discovered tools. Confirm actual connectivity separately from a saved configuration.
 2. For each selected server, compare discovered tools with the operator’s documentation. Compare the manifest tool list with live discovery. Use the proposed verification call only after confirming the tool and arguments are harmless and read-only from trusted documentation and live schemas. Check the actual result for errors and expected content. If no test is listed, choose a harmless documented read. Report any untested connection separately.
 3. On 401 check OAuth sign-in and reauthenticate. On 403 check active membership, scope and allowed origin. On 404 verify the exact host and path. For missing tools check alias collisions, scope, trust and session restart. Never send credentials to a guessed alternative host.
 4. Report client, scope, alias, sanitized endpoint, change made, discovery and lookup outcomes and any remaining manual sign-in. Redact secrets. If rollback is requested, restore previous settings or remove only the new entry with `codex mcp remove <alias>` or `claude mcp remove --scope <original-scope> <alias>`. Leave other clients and the deployment untouched.
