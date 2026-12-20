@@ -1,0 +1,12 @@
+{
+  "name": "drl-skills-internal",
+  "interface": {"displayName": "Device Research Lab"},
+  "plugins": [
+    {
+      "name": "drl-mcp-operations",
+      "source": {"source": "local", "path": "./plugins/drl-mcp-operations"},
+      "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
+      "category": "Productivity"
+    }
+  ]
+}

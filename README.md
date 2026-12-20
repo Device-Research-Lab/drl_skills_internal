@@ -1,18 +1,67 @@
-# Device Research Lab internal skills
+# Device Research Lab skills
 
-[Host and submit MCP servers](host-and-submit-mcp-servers/SKILL.md) guides engineers through deployment, client verification and review. The [knowledge base example](host-and-submit-mcp-servers/references/knowledge-base-test.md) distinguishes verified results from pending decisions. This draft does not grant deployment or publication approval.
+Install **drl-mcp-operations** from GitHub to use [Host and submit MCP servers](plugins/drl-mcp-operations/skills/host-and-submit-mcp-servers/SKILL.md) and its [knowledge base example](plugins/drl-mcp-operations/skills/host-and-submit-mcp-servers/references/knowledge-base-test.md). The plugin contains instructions and examples. It grants no credentials, server access or deployment approval.
 
-## Install
+**Marketplace URL** — copy this repository URL when prompted.
 
-Download the ZIP for your client using GitHub’s **Download raw file** button. Keep the archive intact.
+```text
+https://github.com/Device-Research-Lab/drl_skills_internal
+```
 
-- [ChatGPT plugin](dist/drl-mcp-operations-chatgpt.zip) — open Plugins and upload the ZIP using [OpenAI’s instructions](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt).
-- [Claude skill](dist/host-and-submit-mcp-servers.zip) — use Plugins → Add → Upload plugin or the [Skills upload option](https://support.claude.com/en/articles/12512180-use-skills-in-claude).
+## Claude
 
-Use an authorized workspace for internal material. These packages contain instructions and an example. They provide no credentials or live server connections.
+1. Open [Plugins](https://claude.ai/plugins) and choose **Add → Add marketplace → Add from a repository**.
+2. Paste the marketplace URL above and add it.
+3. Find **drl-mcp-operations** in **drl-skills-internal**, install it and check that it is enabled.
 
-Try asking “Use host-and-submit-mcp-servers to draft a review packet for the knowledge base test. Flag missing evidence and take no external actions.”
+This [personal marketplace](https://support.claude.com/en/articles/13837440-use-plugins-in-claude) works where your organization allows it. If the repository is blocked, ask your admin to allow it. Claude’s separate [organization sync](https://support.claude.com/en/articles/13837433-manage-plugins-for-your-organization) requires a private or internal GitHub repository. This repository is public.
 
-## Update
+## ChatGPT
 
-Edit the source skill and its references, then run `python3 package_skills.py` from the repository root. Commit both rebuilt archives with the source changes.
+**Lab members** — open Plugins in your lab workspace, search for **drl-mcp-operations** and select **Install**. If missing, check the workspace and ask an admin to complete the one-time import below.
+
+**Workspace admin** — in a workspace with [GitHub marketplace import](https://developers.openai.com/codex/enterprise/plugin-management), open **Admin → Plugins → Add → Import marketplace**.
+
+1. Paste the marketplace URL into **Source**. Leave **Path** empty. Use **main** for ongoing updates.
+2. Choose **Import marketplace** and authorize GitHub if prompted.
+3. Review **Import results** and verify that **drl-mcp-operations** is available for lab members. New marketplaces sync daily. To refresh earlier, use **Admin → Plugins → Marketplaces → Sync now**.
+
+## Command-line installs
+
+### Claude Code
+
+```sh
+claude plugin marketplace add https://github.com/Device-Research-Lab/drl_skills_internal.git
+claude plugin install drl-mcp-operations@drl-skills-internal
+```
+
+Start a new session and invoke `/drl-mcp-operations:host-and-submit-mcp-servers`.
+
+### Codex
+
+```sh
+codex plugin marketplace add https://github.com/Device-Research-Lab/drl_skills_internal.git
+codex plugin add drl-mcp-operations@drl-skills-internal
+```
+
+Start a new task and invoke `$host-and-submit-mcp-servers`.
+
+## Verify the installation
+
+Try this in a fresh chat with the plugin enabled.
+
+> Use host-and-submit-mcp-servers to draft a review packet from the bundled knowledge base example. Flag missing evidence and take no external actions.
+
+Look for the wiki example and separate findings for client verification and service approval.
+
+## ZIP fallback and maintenance
+
+If your account allows file uploads but lacks marketplace access, download the [ChatGPT plugin](dist/drl-mcp-operations-chatgpt.zip) or [Claude skill](dist/host-and-submit-mcp-servers.zip) and upload it through Plugins.
+
+Both catalogs point to [one plugin directory](plugins/drl-mcp-operations). Edit its skills there. For a release, bump the version in both `plugin.json` and `.claude-plugin/plugin.json` inside that directory. From the repository root run the following and commit the updated packages with the source.
+
+```sh
+claude plugin validate --strict .
+claude plugin validate --strict plugins/drl-mcp-operations
+python3 package_skills.py
+```

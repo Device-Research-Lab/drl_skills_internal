@@ -1,0 +1,16 @@
+{
+  "name": "drl-skills-internal",
+  "owner": {
+    "name": "Device Research Lab"
+  },
+  "plugins": [
+    {
+      "name": "drl-mcp-operations",
+      "description": "Plan MCP hosting, verify deployments and prepare Device Research Lab review submissions.",
+      "source": "./plugins/drl-mcp-operations"
+    }
+  ],
+  "metadata": {
+    "description": "Device Research Lab skills for MCP hosting and review."
+  }
+}

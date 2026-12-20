@@ -1,6 +1,6 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "drl-mcp-operations",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Plan MCP hosting, verify deployments and prepare Device Research Lab review submissions."
 }
