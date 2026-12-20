@@ -1,0 +1,3 @@
+interface:
+  display_name: "Add MCP Servers"
+  short_description: "Connect Codex and Claude Code to existing MCP servers"
