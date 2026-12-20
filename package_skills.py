@@ -6,7 +6,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 root = Path(__file__).resolve().parent
 out = root / "dist"
 out.mkdir(exist_ok=True)
-base = root / "plugins" / "drl-mcp-operations"
+base = root / "plugins" / "drl-lab-skills"
 manifest = (base / "plugin.json").read_bytes()
 plugin = json.loads(manifest)
 claude = json.loads((base / ".claude-plugin/plugin.json").read_text())

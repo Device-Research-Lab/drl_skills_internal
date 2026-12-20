@@ -5,12 +5,12 @@
   },
   "plugins": [
     {
-      "name": "drl-mcp-operations",
-      "description": "Plan MCP hosting, verify deployments and prepare Device Research Lab review submissions.",
-      "source": "./plugins/drl-mcp-operations"
+      "name": "drl-lab-skills",
+      "description": "Shared skills and workflows for the Device Research Lab.",
+      "source": "./plugins/drl-lab-skills"
     }
   ],
   "metadata": {
-    "description": "Device Research Lab skills for MCP hosting and review."
+    "description": "Reusable skills for Device Research Lab members."
   }
 }
