@@ -16,18 +16,26 @@
 
 **Tools and data** — [Worker](https://github.com/Device-Research-Lab/Knowledge_repo_test/blob/5019c9fde2edea896f5fb383772841d94894c96c/mcp/cloudflare/worker.mjs) exposes search_wiki, get_page and get_source. The [build](https://github.com/Device-Research-Lab/Knowledge_repo_test/blob/5019c9fde2edea896f5fb383772841d94894c96c/mcp/cloudflare/snapshot.py) bundles tracked wiki Markdown and source JSON. Queries go to the Worker and matching content with revision links goes to Codex. Confirm [classification], [redistribution rights including source records], [approved processing locations] and [retention]. Apply the [MIT scope checks](../SKILL.md#2-prepare-and-deploy).
 
-**Interim DRL setup, unverified for this deployment.** Follow the [organization secret steps](../SKILL.md#drl-cloudflare-deployment). Give `Device-Research-Lab/Knowledge_repo_test` access to both `CLOUDFLARE_ACCOUNT_ID` and the shared `CLOUDFLARE_API_TOKEN`. The workflow already references these names. Confirm [plan eligibility], [repository access], [absence of overrides], [rotation owner] and [first run using organization secrets]. The historical client checks cannot establish which credentials deployed the Worker.
+**Preserved endpoint.** Repository ID `1503840920` keeps [Worker name lab-literature-wiki-mcp](https://github.com/Device-Research-Lab/Knowledge_repo_test/blob/5019c9fde2edea896f5fb383772841d94894c96c/mcp/cloudflare/wrangler.jsonc). Keep the existing Cloudflare account, workers.dev subdomain and `/mcp` path. Confirm the deployed URL against the current client before changing authentication.
+
+**Proposed migration, unverified.** Follow the [organization secret steps](../SKILL.md#drl-cloudflare-deployment). Confirm all shared-token readers may access this wiki. Grant the wiki repository access to `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` and `DRL_MCP_TOKEN`. Confirm [plan eligibility], [absence of overrides], [rotation owner] and [deployment run]. The [existing workflow](https://github.com/Device-Research-Lab/Knowledge_repo_test/blob/5019c9fde2edea896f5fb383772841d94894c96c/.github/workflows/wiki-mcp-cloudflare.yml) reads a wiki-specific secret. In a reviewed workflow change replace just its reader mapping under the deploy step’s `env` with the following line.
+
+~~~yaml
+LAB_WIKI_MCP_TOKEN: ${{ secrets.DRL_MCP_TOKEN }}
+~~~
+
+The [deployment script](https://github.com/Device-Research-Lab/Knowledge_repo_test/blob/5019c9fde2edea896f5fb383772841d94894c96c/mcp/cloudflare/deploy.mjs) requires 64 lowercase hexadecimal characters and writes the legacy Worker binding. Keep that binding name. Coordinate client cutover with redeployment and retain current settings until ready.
 
 **Requirements for this GitHub deployment path** from the [runbook](https://github.com/Device-Research-Lab/Knowledge_repo_test/blob/5019c9fde2edea896f5fb383772841d94894c96c/mcp/cloudflare/README.md) and [workflow](https://github.com/Device-Research-Lab/Knowledge_repo_test/blob/5019c9fde2edea896f5fb383772841d94894c96c/.github/workflows/wiki-mcp-cloudflare.yml)
 
-1. Set up workers.dev. Use the organization credentials above for deployment. For initial reader setup generate a separate `LAB_WIKI_MCP_TOKEN` with `openssl rand -hex 32` and store it as a wiki repository Actions secret. Preserve the existing reader secret during deployment credential migration. Give only authorized readers the read token.
+1. Verify the existing workers.dev target and the reviewed secret mapping. Distribute the shared reader credential through the approved secret manager only to authorized readers.
 2. For a new release after review, run **Actions → Deploy wiki MCP to Cloudflare → Run workflow** on the default branch. Confirm the selected SHA. Save the wiki check, npm ci, build, test and deploy results plus the Worker version and hostname. For an existing release first retrieve these records from the operator.
-3. Inject LAB_WIKI_MCP_TOKEN into Codex from the approved secret manager. Replace the hostname placeholder below. Verify in a fresh session before retiring any previous endpoint. Redeploy with a replacement secret to revoke all readers together.
+3. After cutover, inject `DRL_MCP_TOKEN` into Codex. Update existing connections in place or use the command below for a new client with the current subdomain. In a fresh session verify reader access and rejection of the previous credential before retiring the legacy GitHub secret. Record redacted results.
 
 ~~~sh
 codex mcp add lab-wiki-cloudflare \
   --url 'https://lab-literature-wiki-mcp.<workers-subdomain>.workers.dev/mcp' \
-  --bearer-token-env-var LAB_WIKI_MCP_TOKEN
+  --bearer-token-env-var DRL_MCP_TOKEN
 ~~~
 
 **Recommended operations** — log redacted error counts and latency with [readers and expiry]. Alert [on-call] on failed authenticated ping or wrong revision. On regression restore [last good Worker version] after checking content rights and secret validity, rerun the checks below and save results. Monitoring and rollback outcomes remain unverified.

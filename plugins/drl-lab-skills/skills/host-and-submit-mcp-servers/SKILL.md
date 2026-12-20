@@ -29,10 +29,41 @@ Record supported and excluded client versions, desktop/web/cloud execution, stag
 
 ### DRL Cloudflare deployment
 
-**Interim project decision, requested by the maintainer.** Use one shared Cloudflare deployment token across DRL MCP servers. Store it and the account ID once as GitHub Actions organization secrets. Each server handles reader authentication separately.
+**DRL project defaults chosen by the maintainer.** Use one production Worker per server repository. Share `DRL_MCP_TOKEN` across read-only servers whose entire audience can access every participating dataset. For other access boundaries use the identity-aware path in section 1. Anyone holding the token, including an operator able to read it, can access every participating server.
 
-1. Have an organization owner open [DRL Actions secrets](https://github.com/organizations/Device-Research-Lab/settings/secrets/actions). Reuse existing entries. For initial setup choose **New organization secret** for each of `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`. Scope the token to the target account with Workers Scripts Edit as in the [wiki runbook](https://github.com/Device-Research-Lab/Knowledge_repo_test/blob/5019c9fde2edea896f5fb383772841d94894c96c/mcp/cloudflare/README.md).
-2. Recommended access is **Selected repositories** for both entries. Add each trusted server repository to both lists during onboarding. Any workflow with token access could modify other Workers in scope. Review workflow changes and expose credentials only to the trusted deployment step.
+#### Derive the endpoint before deployment
+
+Use the server repository's [GitHub Actions variables](https://docs.github.com/en/actions/reference/variables-reference), never the skills repository or a copied Worker name. Run this Python step before any Worker or secret write. Preserve the full numeric ID when shortening the slug to fit the [workers.dev naming rules](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/).
+
+~~~python
+import os
+import re
+
+owner, repo = os.environ["GITHUB_REPOSITORY"].split("/")
+rid = os.environ["GITHUB_REPOSITORY_ID"]
+if owner.lower() != "device-research-lab" or not re.fullmatch(r"[1-9][0-9]*", rid):
+    raise SystemExit("Check the DRL repository and numeric ID")
+if rid == "1503840920":
+    name = "lab-literature-wiki-mcp"
+else:
+    budget = 63 - len("drl--") - len(rid)
+    slug = re.sub("[^a-z0-9]+", "-", repo.lower()).strip("-")
+    slug = slug[:budget].rstrip("-")
+    if budget < 1 or not slug:
+        raise SystemExit("Resolve invalid repository slug or ID before deployment")
+    name = f"drl-{slug}-{rid}"
+with open(os.environ["GITHUB_ENV"], "a") as output:
+    print(f"WORKER_NAME={name}", file=output)
+~~~
+
+For example, `Lab_Data` with illustrative ID `12345` yields `https://drl-lab-data-12345.<account-subdomain>.workers.dev/mcp`. The [original wiki Worker](https://github.com/Device-Research-Lab/Knowledge_repo_test/blob/5019c9fde2edea896f5fb383772841d94894c96c/mcp/cloudflare/wrangler.jsonc) alone keeps its existing account, hostname and path. Forks have different IDs.
+
+In the next step pass `--name "$WORKER_NAME"` to Wrangler deploy and target that same Worker for secret writes. Check the configured account, effective name and routes against the intended endpoint. Stop on a copied target, unexplained existing Worker or change from the recorded URL, including after a repository rename. Resolve ownership or plan migration before proceeding. Verify the hostname from Wrangler output before sending any reader token. For multiple Workers per repo, agree distinct names before deployment.
+
+#### Configure the three organization secrets
+
+1. Have an organization owner open [DRL Actions secrets](https://github.com/organizations/Device-Research-Lab/settings/secrets/actions). Reuse existing entries. For initial setup choose **New organization secret** for each of `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, plus `DRL_MCP_TOKEN` for reader access. Generate the shared reader secret once with `openssl rand -hex 32` and keep it in the approved secret manager for authorized clients. Scope only the Cloudflare API token to the target account with Workers Scripts Edit as in the [wiki runbook](https://github.com/Device-Research-Lab/Knowledge_repo_test/blob/5019c9fde2edea896f5fb383772841d94894c96c/mcp/cloudflare/README.md).
+2. Recommended access is **Selected repositories** for all three entries. Add each trusted server repository to all three lists during onboarding. Any workflow with Cloudflare API token access could modify other Workers in scope. Review workflow changes and expose credentials only to the trusted deployment step.
 3. **GitHub requirements and limits.** [GitHub Free excludes private repositories from organization secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets). Confirm eligibility first. [Environment and repository secrets override organization secrets](https://docs.github.com/en/actions/reference/security/secrets). Coordinate removal of old same-name overrides during migration and verify effective access without printing values.
 4. Add this mapping to the deployment step. Keep any server-specific runtime secrets in separate entries.
 
@@ -40,9 +71,12 @@ Record supported and excluded client versions, desktop/web/cloud execution, stag
 env:
   CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
   CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  DRL_MCP_TOKEN: ${{ secrets.DRL_MCP_TOKEN }}
 ~~~
 
-Record [rotation owner], the consuming repositories and a successful deployment run for each. For planned rotation, replace the organization token, verify new runs across those repositories and revoke the prior token in Cloudflare. For suspected compromise revoke immediately and inspect all affected Workers. When retiring one server, remove its repository access to both secrets and preserve access for remaining servers.
+Step environment values alone do not configure the Worker. Deploy `DRL_MCP_TOKEN` as an encrypted [Worker secret](https://developers.cloudflare.com/workers/configuration/secrets/) using the deployment script. Keep Cloudflare credentials in CI. Reject missing or malformed configuration and deny missing or invalid bearer credentials before processing tools. Clients read `DRL_MCP_TOKEN` from their own environment. The wiki uses a [legacy binding alias](references/knowledge-base-test.md#2-controls-and-deployment-walkthrough).
+
+Record [rotation owner] and all consuming repositories. Rotate deployment credentials independently. To rotate reader access, replace the shared value in the secret manager and GitHub, redeploy every participating Worker and update clients. Verify the new token works and the old one fails everywhere, including after rollback. On suspected exposure restrict affected endpoints immediately. Remove retired repositories from all three access lists and revoke runtime access.
 
 **Recommended release record**
 
@@ -81,6 +115,7 @@ If the UI hides transport details, attach a separate authorized protocol trace. 
 Request / decision sought / audience:
 Owner / backup / incident contact:
 Repository / SHA / PR / checks:
+Repository ID / derived Worker name / confirmed hostname or exception:
 Client and environments / host / endpoint / deployment ID and time:
 Tools and effects / example input and expected output:
 Data flow / classification / rights / retention:
