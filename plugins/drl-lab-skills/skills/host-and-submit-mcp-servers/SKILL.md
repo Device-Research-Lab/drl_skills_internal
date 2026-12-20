@@ -15,7 +15,7 @@ Start with the intended readers, client and release commit. Return a deployment 
 |---|---|---|
 | One engineer, local files | Launch a pinned stdio command from [Codex](https://developers.openai.com/codex/mcp/) | Runtime, working directory, file permissions and secrets exist where the command executes. |
 | Multiple readers with identical rights to a reviewed snapshot | Streamable HTTP on an approved managed runtime such as a Worker | Confirm outbound data permissions, region, cost, payload limits, client authentication and reachability from each intended environment. |
-| Different entitlements, private upstreams or writes | Identity-aware service with per-user authorization, preferably on the private network | Verify upstream scopes, tenant isolation and revocation. For ChatGPT consider a [Secure MCP Tunnel](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt). A shared key cannot distinguish readers. |
+| Different entitlements, private upstreams or writes | Identity-aware service with per-user authorization, preferably on the private network | Verify upstream scopes, tenant isolation and revocation. For ChatGPT consider a [Secure MCP Tunnel](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt). Document which identities may access each tool. |
 
 Record supported and excluded client versions, desktop/web/cloud execution, staging and production URLs, and why this path fits. For a remote executor, test its network and credential access separately. If data permissions or client compatibility are unknown, use synthetic fixtures locally while resolving them.
 
@@ -25,11 +25,11 @@ Record supported and excluded client versions, desktop/web/cloud execution, stag
 
 - For authorized distribution of outside IT products or services at MIT, communicate all usage restrictions to recipients under [MIT §13.2](https://policies.mit.edu/policies-procedures/130-information-policies/132-policy-use-information-technology-resources). For MIT High Risk information, include security in application design and follow the [applicable controls](https://infoprotect.mit.edu/task-risk-levels/high-risk/). Neither source establishes lab approval for a host.
 - For [MCP 2025-11-25 Streamable HTTP](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports), validate Origin on incoming connections and return HTTP 403 for a present invalid Origin. Check the negotiated version for other releases.
-- For the wiki repository, apply its [release checklist](https://github.com/Device-Research-Lab/Knowledge_repo_test#owner-release-checklist) and [Worker deployment instructions](https://github.com/Device-Research-Lab/Knowledge_repo_test/blob/5019c9fde2edea896f5fb383772841d94894c96c/mcp/cloudflare/README.md). See the example for scope.
+- For the wiki repository, apply its [release checklist](https://github.com/Device-Research-Lab/Knowledge_repo_test#owner-release-checklist) and [Worker deployment instructions](https://github.com/Device-Research-Lab/Knowledge_repo_test/blob/work/mcp/cloudflare/README.md). See the example for scope.
 
 ### DRL Cloudflare deployment
 
-**DRL project defaults chosen by the maintainer.** Use one production Worker per server repository. Share `DRL_MCP_TOKEN` across read-only servers whose entire audience can access every participating dataset. For other access boundaries use the identity-aware path in section 1. Anyone holding the token, including an operator able to read it, can access every participating server.
+**DRL project defaults.** Use one production Worker per server repository. Use [DRL GitHub OAuth](https://github.com/Device-Research-Lab/drl_mcp_auth) for reader access. The issuer currently authorizes only the wiki. Register each additional service explicitly before rollout.
 
 #### Derive the endpoint before deployment
 
@@ -56,27 +56,24 @@ with open(os.environ["GITHUB_ENV"], "a") as output:
     print(f"WORKER_NAME={name}", file=output)
 ~~~
 
-For example, `Lab_Data` with illustrative ID `12345` yields `https://drl-lab-data-12345.<account-subdomain>.workers.dev/mcp`. The [original wiki Worker](https://github.com/Device-Research-Lab/Knowledge_repo_test/blob/5019c9fde2edea896f5fb383772841d94894c96c/mcp/cloudflare/wrangler.jsonc) alone keeps its existing account, hostname and path. Forks have different IDs.
+For example, `Lab_Data` with illustrative ID `12345` yields `https://drl-lab-data-12345.<account-subdomain>.workers.dev/mcp`. The [original wiki Worker](https://github.com/Device-Research-Lab/Knowledge_repo_test/blob/work/mcp/cloudflare/wrangler.jsonc) alone keeps its existing account, hostname and path. Forks have different IDs.
 
-In the next step pass `--name "$WORKER_NAME"` to Wrangler deploy and target that same Worker for secret writes. Check the configured account, effective name and routes against the intended endpoint. Stop on a copied target, unexplained existing Worker or change from the recorded URL, including after a repository rename. Resolve ownership or plan migration before proceeding. Verify the hostname from Wrangler output before sending any reader token. For multiple Workers per repo, agree distinct names before deployment.
+In the next step pass `--name "$WORKER_NAME"` to Wrangler deploy and target that same Worker for secret writes. Check the configured account, effective name and routes against the intended endpoint. Stop on a copied target, unexplained existing Worker or change from the recorded URL, including after a repository rename. Resolve ownership or plan migration before proceeding. Verify the hostname from Wrangler output before sign-in. For multiple Workers per repo, agree distinct names before deployment.
 
-#### Configure the three organization secrets
+#### Connect a new server to GitHub OAuth
 
-1. Have an organization owner open [DRL Actions secrets](https://github.com/organizations/Device-Research-Lab/settings/secrets/actions). Reuse existing entries. For initial setup choose **New organization secret** for each of `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, plus `DRL_MCP_TOKEN` for reader access. Generate the shared reader secret once with `openssl rand -hex 32` and keep it in the approved secret manager for authorized clients. Scope only the Cloudflare API token to the target account with Workers Scripts Edit as in the [wiki runbook](https://github.com/Device-Research-Lab/Knowledge_repo_test/blob/5019c9fde2edea896f5fb383772841d94894c96c/mcp/cloudflare/README.md).
-2. Recommended access is **Selected repositories** for all three entries. Add each trusted server repository to all three lists during onboarding. Any workflow with Cloudflare API token access could modify other Workers in scope. Review workflow changes and expose credentials only to the trusted deployment step.
-3. **GitHub requirements and limits.** [GitHub Free excludes private repositories from organization secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets). Confirm eligibility first. [Environment and repository secrets override organization secrets](https://docs.github.com/en/actions/reference/security/secrets). Coordinate removal of old same-name overrides during migration and verify effective access without printing values.
-4. Add this mapping to the deployment step. Keep any server-specific runtime secrets in separate entries.
+1. Record the canonical HTTPS MCP URL, allowed members, tools and scopes. In the [authorization service](https://github.com/Device-Research-Lab/drl_mcp_auth/blob/main/worker.mjs), add the resource to the allowlist and update consent, issuance and validation for that specific audience. Keep the wiki read scope isolated. Enforce any narrower team or write permissions separately. Test that a token for one server fails on another.
+2. Deploy the reviewed issuer change first. Keep GitHub client credentials and the OAuth KV binding confined to the auth service. The issuer checks active Device-Research-Lab membership at sign-in and renewal. Access tokens last one hour and grants last 30 days. For urgent removal, revoke affected grants and account for outstanding access tokens.
+3. Follow [Cloudflare’s resource server guide](https://developers.cloudflare.com/agents/model-context-protocol/protocol/authorization/) and the [wiki implementation](https://github.com/Device-Research-Lab/Knowledge_repo_test/blob/work/mcp/cloudflare/oauth.mjs). Bind `AUTH_SERVER` to `drl-mcp-auth-1504794036` in the same account. Publish protected resource metadata pointing to `https://drl-mcp-auth-1504794036.drlab-mit.workers.dev`. Validate the audience over the service binding and enforce required scopes before serving tools. Fail closed on validation errors.
+4. Give trusted deployment repositories access to the two [organization Actions secrets](https://github.com/organizations/Device-Research-Lab/settings/secrets/actions) below. Scope the Cloudflare token to the lab account with Workers Scripts Edit. Expose these values only to the deployment step. [GitHub Free excludes private repositories from organization secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets). Check [secret precedence](https://docs.github.com/en/actions/reference/security/secrets) and confirm availability without printing values.
 
 ~~~yaml
 env:
   CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
   CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-  DRL_MCP_TOKEN: ${{ secrets.DRL_MCP_TOKEN }}
 ~~~
 
-Step environment values alone do not configure the Worker. Deploy `DRL_MCP_TOKEN` as an encrypted [Worker secret](https://developers.cloudflare.com/workers/configuration/secrets/) using the deployment script. Keep Cloudflare credentials in CI. Reject missing or malformed configuration and deny missing or invalid bearer credentials before processing tools. Clients read `DRL_MCP_TOKEN` from their own environment. The wiki uses a [legacy binding alias](references/knowledge-base-test.md#2-controls-and-deployment-walkthrough).
-
-Record [rotation owner] and all consuming repositories. Rotate deployment credentials independently. To rotate reader access, replace the shared value in the secret manager and GitHub, redeploy every participating Worker and update clients. Verify the new token works and the old one fails everywhere, including after rollback. On suspected exposure restrict affected endpoints immediately. Remove retired repositories from all three access lists and revoke runtime access.
+5. Verify anonymous requests return 401 with resource metadata. Check the discovery issuer and complete GitHub sign-in in a fresh client using the add-mcp-servers skill. Test invalid audience, insufficient scope, nonmembership and renewal after removal with controlled fixtures. Record which results came from simulation. Roll back only to versions that enforce OAuth.
 
 **Recommended release record**
 

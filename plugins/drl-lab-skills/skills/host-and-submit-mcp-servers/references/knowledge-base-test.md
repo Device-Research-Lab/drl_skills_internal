@@ -1,62 +1,42 @@
-# Knowledge base test · draft internal submission
+# Knowledge base test · internal review packet
 
-**Decision sought** — authorize read-only Codex access for [approved lab readers] to the literature wiki. Status on 2026-12-20 is **draft, partially verified**. No submission was sent. The [implementation PR](https://github.com/Device-Research-Lab/Knowledge_repo_test/pull/7) merged. Its review and comment lists returned no entries. No separate service approval or reviewer assignment was located.
+**Request** — confirm read-only access for active Device-Research-Lab GitHub members. The OAuth deployment and Codex lookup passed. Formal lab distribution approval remains [decision link]. The repository is public. OAuth restricts use of the MCP endpoint and cannot make published repository content private.
 
-## 1. Hosting decision and release record
+## 1. Hosting decision
 
-**Owner / backup / incident contact** — [service owner], [backup], [incident channel]. Confirm who administers Cloudflare and who grants reader access.
+The [literature wiki](https://github.com/Device-Research-Lab/Knowledge_repo_test) serves a reviewed snapshot across projects over Streamable HTTP. Repository ID `1503840920` keeps the existing Worker name `lab-literature-wiki-mcp` and canonical URL `https://lab-literature-wiki-mcp.drlab-mit.workers.dev/mcp`. GitHub Pages is a separate website.
 
-**Repository / SHA / checks** — [Device-Research-Lab/Knowledge_repo_test at 5019c9f](https://github.com/Device-Research-Lab/Knowledge_repo_test/tree/5019c9fde2edea896f5fb383772841d94894c96c). PR #7 reports validation of 127 pages and 112 source records, four passing wiki tests and two passing Worker tests. Local workerd rejected a missing token with 401 and served the index with a valid token. [Literature wiki CI](https://github.com/Device-Research-Lab/Knowledge_repo_test/actions/runs/50568616036) succeeded on the PR head. The PR explicitly reports no live deployment during its validation.
+**Evidence** — [PR #7](https://github.com/Device-Research-Lab/Knowledge_repo_test/pull/7) introduced the Worker and documented local tests. [PR #9](https://github.com/Device-Research-Lab/Knowledge_repo_test/pull/9) added GitHub OAuth and [PR #10](https://github.com/Device-Research-Lab/Knowledge_repo_test/pull/10) made OAuth mandatory. Code merges establish repository history. The lab's service approval record remains open.
 
-**Client / host / deployment** — Codex across projects, Cloudflare Workers Free, Streamable HTTP. A single snapshot fits readers with identical permissions. A shared token makes individual revocation impossible. Revisit the design for different access levels. GitHub Pages serves a separate website. Confirm [account], [environment], [deployment run URL], [Worker version], [UTC] and the actual hostname from Wrangler output before registering a new connection.
+## 2. Controls and deployment
 
-## 2. Controls and deployment walkthrough
+**Data and effects** — [snapshot builder](https://github.com/Device-Research-Lab/Knowledge_repo_test/blob/work/mcp/cloudflare/snapshot.py) bundles tracked wiki Markdown and source JSON. Search, page and source lookups return read-only material with revision links. Record [classification], [publication rights], [processing locations] and [retention]. Apply the [MIT scope checks](../SKILL.md#2-prepare-and-deploy).
 
-**Repository requirements.** The [owner checklist](https://github.com/Device-Research-Lab/Knowledge_repo_test/blob/5019c9fde2edea896f5fb383772841d94894c96c/README.md) calls for review, a build check, blocked direct pushes and bypasses, and review of publication rights and workflow changes. Keep private notes, unpublished results and credentials outside the repository. The [editorial agent instructions](https://github.com/Device-Research-Lab/Knowledge_repo_test/blob/5019c9fde2edea896f5fb383772841d94894c96c/AGENTS.md) prohibit the editorial agent from publishing, merging or changing settings. Hand deployment to an authorized operator.
+**Requirements for this repository** — follow the [owner release checklist](https://github.com/Device-Research-Lab/Knowledge_repo_test#owner-release-checklist) for review, build checks and publication rights. Keep credentials, unpublished results and private notes out of source. The [editorial agent](https://github.com/Device-Research-Lab/Knowledge_repo_test/blob/work/AGENTS.md) prepares review changes only. An authorized operator releases the Worker.
 
-**Tools and data** — [Worker](https://github.com/Device-Research-Lab/Knowledge_repo_test/blob/5019c9fde2edea896f5fb383772841d94894c96c/mcp/cloudflare/worker.mjs) exposes search_wiki, get_page and get_source. The [build](https://github.com/Device-Research-Lab/Knowledge_repo_test/blob/5019c9fde2edea896f5fb383772841d94894c96c/mcp/cloudflare/snapshot.py) bundles tracked wiki Markdown and source JSON. Queries go to the Worker and matching content with revision links goes to Codex. Confirm [classification], [redistribution rights including source records], [approved processing locations] and [retention]. Apply the [MIT scope checks](../SKILL.md#2-prepare-and-deploy).
+1. Verify the [authorization Worker](https://github.com/Device-Research-Lab/drl_mcp_auth) is live. The GitHub OAuth app checks active organization membership during sign-in and renewal. Grants last 30 days. An issued access token can remain usable for one hour after membership removal.
+2. Verify the [service binding](https://github.com/Device-Research-Lab/Knowledge_repo_test/blob/work/mcp/cloudflare/wrangler.jsonc) targets `drl-mcp-auth-1504794036`. The [resource server](https://github.com/Device-Research-Lab/Knowledge_repo_test/blob/work/mcp/cloudflare/oauth.mjs) enforces the wiki audience and `wiki:read` scope.
+3. Confirm the wiki can access only the needed deployment settings, `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`. Check repository overrides. After review run [Deploy wiki MCP to Cloudflare](https://github.com/Device-Research-Lab/Knowledge_repo_test/actions/workflows/wiki-mcp-cloudflare.yml) from the default branch. Record the new run, SHA, Worker version and UTC time.
+4. Use the [wiki client instructions](https://github.com/Device-Research-Lab/Knowledge_repo_test/tree/work/mcp/cloudflare) or the add-mcp-servers skill. Verify the issuer, sign in through GitHub and test a fresh session.
 
-**Preserved endpoint.** Repository ID `1503840920` keeps [Worker name lab-literature-wiki-mcp](https://github.com/Device-Research-Lab/Knowledge_repo_test/blob/5019c9fde2edea896f5fb383772841d94894c96c/mcp/cloudflare/wrangler.jsonc). Keep the existing Cloudflare account, workers.dev subdomain and `/mcp` path. Confirm the deployed URL against the current client before changing authentication.
+## 3. Evidence from the OAuth-only deployment
 
-**Proposed migration, unverified.** Follow the [organization secret steps](../SKILL.md#drl-cloudflare-deployment). Confirm all shared-token readers may access this wiki. Grant the wiki repository access to `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` and `DRL_MCP_TOKEN`. Confirm [plan eligibility], [absence of overrides], [rotation owner] and [deployment run]. The [existing workflow](https://github.com/Device-Research-Lab/Knowledge_repo_test/blob/5019c9fde2edea896f5fb383772841d94894c96c/.github/workflows/wiki-mcp-cloudflare.yml) reads a wiki-specific secret. In a reviewed workflow change replace just its reader mapping under the deploy step’s `env` with the following line.
+[Run 50678617205](https://github.com/Device-Research-Lab/Knowledge_repo_test/actions/runs/50678617205) completed on 2026-12-20 at 20:54 UTC at commit `0b8e44c5aeceb9d9a77e1663503d2753c268f6ea`. The run checked the wiki, built and tested the Worker, deployed it and confirmed removal of the obsolete binding.
 
-~~~yaml
-LAB_WIKI_MCP_TOKEN: ${{ secrets.DRL_MCP_TOKEN }}
-~~~
+| Check | Expected and observed |
+|---|---|
+| Connect | Codex CLI 0.179.0 used the authenticated lab-wiki-oauth alias in a fresh session at the original URL. |
+| Discover | Exactly search_wiki, get_page and get_source were available. |
+| Call | search_wiki(query="throughput", limit=1) returned [the expected page](https://github.com/Device-Research-Lab/Knowledge_repo_test/blob/0b8e44c5aeceb9d9a77e1663503d2753c268f6ea/wiki/concepts/throughput.md) at the deployed SHA. |
+| Restrict | Anonymous and synthetic static credentials received HTTP 401. The anonymous challenge advertised wiki:read and resource metadata. |
+| Simulated checks | [Wiki tests](https://github.com/Device-Research-Lab/Knowledge_repo_test/blob/work/mcp/cloudflare/oauth.test.mjs) reject wrong audience and scope. [Issuer tests](https://github.com/Device-Research-Lab/drl_mcp_auth/blob/main/oauth.test.mjs) simulate pending membership and loss of membership at renewal. |
 
-The [deployment script](https://github.com/Device-Research-Lab/Knowledge_repo_test/blob/5019c9fde2edea896f5fb383772841d94894c96c/mcp/cloudflare/deploy.mjs) requires 64 lowercase hexadecimal characters and writes the legacy Worker binding. Keep that binding name. Coordinate client cutover with redeployment and retain current settings until ready.
-
-**Requirements for this GitHub deployment path** from the [runbook](https://github.com/Device-Research-Lab/Knowledge_repo_test/blob/5019c9fde2edea896f5fb383772841d94894c96c/mcp/cloudflare/README.md) and [workflow](https://github.com/Device-Research-Lab/Knowledge_repo_test/blob/5019c9fde2edea896f5fb383772841d94894c96c/.github/workflows/wiki-mcp-cloudflare.yml)
-
-1. Verify the existing workers.dev target and the reviewed secret mapping. Distribute the shared reader credential through the approved secret manager only to authorized readers.
-2. For a new release after review, run **Actions → Deploy wiki MCP to Cloudflare → Run workflow** on the default branch. Confirm the selected SHA. Save the wiki check, npm ci, build, test and deploy results plus the Worker version and hostname. For an existing release first retrieve these records from the operator.
-3. After cutover, inject `DRL_MCP_TOKEN` into Codex. Update existing connections in place or use the command below for a new client with the current subdomain. In a fresh session verify reader access and rejection of the previous credential before retiring the legacy GitHub secret. Record redacted results.
-
-~~~sh
-codex mcp add lab-wiki-cloudflare \
-  --url 'https://lab-literature-wiki-mcp.<workers-subdomain>.workers.dev/mcp' \
-  --bearer-token-env-var DRL_MCP_TOKEN
-~~~
-
-**Recommended operations** — log redacted error counts and latency with [readers and expiry]. Alert [on-call] on failed authenticated ping or wrong revision. On regression restore [last good Worker version] after checking content rights and secret validity, rerun the checks below and save results. Monitoring and rollback outcomes remain unverified.
-
-## 3. Verification evidence
-
-Observed 2026-12-20 UTC in this Codex session through lab_wiki_cloudflare with configured access. [Client build], [test identity], [exact endpoint], [fresh-session trace] and [durable evidence link] remain open. Expected results come from the [Worker tests](https://github.com/Device-Research-Lab/Knowledge_repo_test/blob/5019c9fde2edea896f5fb383772841d94894c96c/mcp/cloudflare/worker.test.mjs).
-
-| Check | Expected → observed | Remaining evidence |
-|---|---|---|
-| Connect | Responsive wiki → calls returned revision 5019c9fde2edea896f5fb383772841d94894c96c | Save initialization, protocol, URL and deployment mapping in a clean session. |
-| Discover | Three read tools → all three present and callable | Export tools/list and compare complete schemas, annotations and absence of extra actions. |
-| Call | search_wiki(query="throughput", limit=1) → [expected concept](https://github.com/Device-Research-Lab/Knowledge_repo_test/blob/5019c9fde2edea896f5fb383772841d94894c96c/wiki/concepts/throughput.md) | get_page(path="wiki/index.md") and get_source(identifier="10.21105/joss.00861") also returned the expected index and sources/umap.json at the same SHA. |
-| Restrict | limit=21 → rejected with allowed range 1–20 | Input validation only. With authorized test profiles capture missing and invalid token → 401, valid test credential with disallowed Origin → 403 and no returned content. These deployed denial checks remain unverified. |
-
-The separate lab_literature_wiki_mcp connection returned 2421541fc3ce5aa957baa24e0e47855127baadd7 for the same search. Confirm which connection to distribute before cutover.
+Remaining evidence includes [redacted client traces], live nonmember and renewal tests, and independent Claude Code and ChatGPT verification before claiming support in those environments.
 
 ## 4. Intake and decision
 
-[Lab intake URL] → [assigned reviewers] → [approval steps and tracker ID]. Attach this record, sanitized client traces, deployment run and control decisions. Ask for a dated disposition covering the reader group, shared-token exception if applicable, host and exact release. Record [decision link], [conditions] and [expiry]. No evidence establishes a ChatGPT workspace rollout. Confirm the client and auth route separately if requested.
+Submit the packet to [lab intake URL] for [assigned reviewers] following [approval steps]. Record [tracker ID], [decision date], authorized audience, conditions and [expiry]. No separate service approval was located.
 
-## 5. After approval
+## 5. Maintenance
 
-[Service owner] reruns the documented workflow for reviewed content updates and checks the returned SHA. Proposed renewed review covers new data classes, changed readership, writes, auth changes and hosting moves. Confirm [actual triggers], [review cadence] and [revocation contact] before handoff.
+[Service owner] and [backup] monitor authenticated retrieval, stale snapshots and error counts. Alert [incident contact] without logging credentials or request bodies. Record [log readers and retention]. Redeploy the reviewed snapshot for updates. Recover using an OAuth-only version and repeat the checks above. Record [rollback drill]. Confirm [review cadence] and request renewed review for audience, data, hosting, authentication or write-capability changes.

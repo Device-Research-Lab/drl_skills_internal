@@ -17,33 +17,31 @@ Identify the client, alias, trusted endpoint or launch command, authentication m
 
 ## DRL knowledge base
 
-Use the [wiki connection instructions](https://github.com/Device-Research-Lab/Knowledge_repo_test/tree/work/mcp/cloudflare) and the existing endpoint below. The shared read token grants access to every participating server. Only send it to a verified DRL endpoint explicitly using this credential. Never use Cloudflare deployment credentials.
-
-## Set DRL_MCP_TOKEN
-
-Show only the relevant OS section of [Permanent token setup](references/token-setup.md). Have the reader enter the token locally. Keep it out of chat, logs and configuration files. Ask before editing startup files. Restart the client before verification. GitHub Actions secrets are unavailable locally.
-
-## Register the wiki
+Use the [wiki runbook](https://github.com/Device-Research-Lab/Knowledge_repo_test/tree/work/mcp/cloudflare). Readers sign in with an active Device-Research-Lab GitHub account. No local credential setup is needed. Use OAuth without adding custom headers. Reuse a working OAuth entry for this exact URL. If migrating an older entry, verify the OAuth connection before removing the obsolete entry with the user's authorization.
 
 ### Codex
 
 ~~~sh
-codex mcp add lab-wiki-cloudflare --url https://lab-literature-wiki-mcp.drlab-mit.workers.dev/mcp --bearer-token-env-var DRL_MCP_TOKEN
+codex mcp add lab-wiki-oauth --url https://lab-literature-wiki-mcp.drlab-mit.workers.dev/mcp
 ~~~
 
-For an existing wiki connection referencing `LAB_WIKI_MCP_TOKEN`, update its `bearer_token_env_var` to `"DRL_MCP_TOKEN"` in the active server table. Preserve the URL and other settings.
+Complete browser sign-in if prompted. If already registered but signed out, run `codex mcp login lab-wiki-oauth`.
 
 ### Claude Code
 
 ~~~sh
-claude mcp add --scope user --transport http lab-wiki-cloudflare https://lab-literature-wiki-mcp.drlab-mit.workers.dev/mcp --header 'Authorization: Bearer ${DRL_MCP_TOKEN}'
+claude mcp add --scope user --transport http lab-wiki-oauth https://lab-literature-wiki-mcp.drlab-mit.workers.dev/mcp
 ~~~
 
-Keep the single quotes so the shell passes the literal placeholder. Claude Code expands it when connecting. For an existing entry update only the Authorization header reference in the original scope. Avoid exposing the prior value in diffs or logs.
+Open `/mcp`, select the server and authenticate.
+
+### Consent
+
+Check the requesting client and return address. For a local CLI, expect a loopback address. Confirm the issuer is `https://drl-mcp-auth-1504794036.drlab-mit.workers.dev`. Let the user choose **Continue with GitHub** and approve DRL MCP. GitHub’s `read:org` permission checks membership. The client receives `wiki:read` access. Keep callback URLs, codes and credentials out of chat.
 
 ## Other servers
 
-Follow the [Codex MCP guide](https://developers.openai.com/codex/mcp/) and [Claude Code MCP guide](https://code.claude.com/docs/en/mcp). Replace placeholders before running. For bearer authentication adapt the examples above using a dedicated variable for that service. For OAuth or anonymous HTTP omit the bearer options entirely.
+Follow the [Codex MCP guide](https://developers.openai.com/codex/mcp/) and [Claude Code MCP guide](https://code.claude.com/docs/en/mcp). Replace placeholders before running. Use each operator’s documented authentication method. DRL grants are scoped to one resource.
 
 ~~~sh
 codex mcp add <alias> --url <https-endpoint>
@@ -63,5 +61,5 @@ claude mcp add --scope local --transport stdio <alias> -- <absolute-executable> 
 
 1. Start a fresh session for each requested client. Use `/mcp` to check the selected connection and discovered tools. Confirm actual connectivity separately from a saved configuration.
 2. For the wiki expect `search_wiki`, `get_page` and `get_source`. Ask the client to call this connection's `search_wiki` with query `throughput` and limit 1. Expect `wiki/concepts/throughput.md` and a revision. For other servers choose a harmless documented read. Avoid write tests without authorization.
-3. On 401 check the client environment, token rotation or OAuth session. On 403 check access policy. On 404 verify the exact host and path. For missing tools check alias collisions, scope, trust and session restart. Never send credentials to a guessed alternative host.
+3. On 401 check OAuth sign-in and reauthenticate. On 403 check active membership, scope and allowed origin. On 404 verify the exact host and path. For missing tools check alias collisions, scope, trust and session restart. Never send credentials to a guessed alternative host.
 4. Report client, scope, alias, sanitized endpoint, change made, discovery and lookup outcomes and any remaining manual sign-in. Redact secrets. If rollback is requested, restore previous settings or remove only the new entry with `codex mcp remove <alias>` or `claude mcp remove --scope <original-scope> <alias>`. Leave other clients and the deployment untouched.
