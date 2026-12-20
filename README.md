@@ -1,6 +1,6 @@
 # Device Research Lab skills
 
-Install **drl-lab-skills** from GitHub for shared lab workflows. The plugin includes [Add MCP servers](plugins/drl-lab-skills/skills/add-mcp-servers/SKILL.md) for Codex and Claude Code, plus [Host and submit MCP servers](plugins/drl-lab-skills/skills/host-and-submit-mcp-servers/SKILL.md) with a [knowledge base example](plugins/drl-lab-skills/skills/host-and-submit-mcp-servers/references/knowledge-base-test.md). The plugin contains instructions and examples. It grants no credentials, server access or deployment approval.
+Install **drl-lab-skills** from the **drl-skills-internal** marketplace using the instructions for your client.
 
 **Marketplace URL** — copy this repository URL when prompted.
 
@@ -37,7 +37,7 @@ claude plugin marketplace add https://github.com/Device-Research-Lab/drl_skills_
 claude plugin install drl-lab-skills@drl-skills-internal
 ```
 
-Start a new session and invoke `/drl-lab-skills:add-mcp-servers` or `/drl-lab-skills:host-and-submit-mcp-servers`.
+Start a new Claude Code session to load the plugin.
 
 ### Codex
 
@@ -46,32 +46,4 @@ codex plugin marketplace add https://github.com/Device-Research-Lab/drl_skills_i
 codex plugin add drl-lab-skills@drl-skills-internal
 ```
 
-Start a new task and invoke `$add-mcp-servers` or `$host-and-submit-mcp-servers`.
-
-## Connect the lab wiki
-
-Make `DRL_MCP_TOKEN` available through your secret manager in the client launch environment. Start a fresh session and ask the following.
-
-> Use add-mcp-servers to connect this client to the DRL knowledge base. Reuse any existing connection and verify it with a read-only search for throughput.
-
-The skill can also configure other trusted HTTP and local stdio servers. Keep tokens out of chat.
-
-## Verify the installation
-
-Try this in a fresh chat with the plugin enabled.
-
-> Use host-and-submit-mcp-servers to draft a review packet from the bundled knowledge base example. Flag missing evidence and take no external actions.
-
-Look for the wiki example and separate findings for client verification and service approval.
-
-## ZIP fallback and maintenance
-
-If your account allows file uploads but lacks marketplace access, download the [ChatGPT plugin](dist/drl-lab-skills-chatgpt.zip) or the individual Claude skills [Add MCP servers](dist/add-mcp-servers.zip) and [Host and submit MCP servers](dist/host-and-submit-mcp-servers.zip) and upload it through Plugins.
-
-Both catalogs point to [one plugin directory](plugins/drl-lab-skills). Edit its skills there. For a release, bump the version in both `plugin.json` and `.claude-plugin/plugin.json` inside that directory. From the repository root run the following and commit the updated packages with the source.
-
-```sh
-claude plugin validate --strict .
-claude plugin validate --strict plugins/drl-lab-skills
-python3 package_skills.py
-```
+Start a new Codex task to load the plugin.
