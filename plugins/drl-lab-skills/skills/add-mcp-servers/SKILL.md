@@ -13,26 +13,24 @@ Identify the client, alias, trusted endpoint or launch command, authentication m
 
 - Check the installed CLI version and `mcp add --help`. Inspect existing connections by alias and URL, including project and managed entries. Filter diagnostics locally to avoid displaying headers, tokens or full configuration files. Claude's `mcp list` can contact other configured servers.
 - Reuse a matching entry. If an existing alias points elsewhere, clarify before replacing it. When migrating the same endpoint, retain its alias, scope and unrelated options. Change only the relevant credential reference after checking the intended endpoint. Respect managed restrictions.
-- The examples use macOS/Linux shell syntax. Codex CLI registration applies to the current user profile. Claude Code uses `--scope user` across projects here. Choose `--scope local` for one private project. Use Claude's shared project scope or a trusted Codex project configuration only when requested. Avoid committing credentials.
+- The wiki registration commands work in zsh, Bash and PowerShell. Codex CLI registration applies to the current user profile. Claude Code uses `--scope user` across projects here. Choose `--scope local` for one private project. Use Claude's shared project scope or a trusted Codex project configuration only when requested. Avoid committing credentials.
 
 ## DRL knowledge base
 
 Use the [wiki connection instructions](https://github.com/Device-Research-Lab/Knowledge_repo_test/tree/work/mcp/cloudflare) and the existing endpoint below. The shared read token grants access to every participating server. Only send it to a verified DRL endpoint explicitly using this credential. Never use Cloudflare deployment credentials.
 
-Have the authorized reader supply `DRL_MCP_TOKEN` through their secret manager to the client process. GitHub Actions secrets are unavailable to local clients. Never ask for the value in chat, print it, or embed it in a command or settings file. Check presence without displaying the value.
+## Set DRL_MCP_TOKEN
 
-~~~sh
-test -n "$DRL_MCP_TOKEN" && echo 'Token available' || echo 'Token missing'
-~~~
+Read [Token setup for macOS, Windows and Linux](references/token-setup.md) before configuring credentials. Choose the user's OS, shell and launch method. For one session use a hidden prompt. For persistence prefer macOS Keychain, Windows DPAPI or Linux Secret Service and load the value at client startup. For macOS Dock launches see the separate login instructions. A terminal export only reaches processes launched from that environment.
 
-If missing, help the user configure their launch environment. Registration can be prepared with a variable reference. Leave authenticated verification pending until the client inherits it. A desktop app launched separately may have a different environment.
+Have the authorized reader enter the token locally. GitHub Actions secrets are unavailable to local clients. Never ask for the token in chat, print it or place the value in settings, shell history or repository files. Use the presence checks in the guide. If missing, register the variable reference and leave authenticated verification pending. Get authorization before changing startup files or broadly sharing a variable with other apps.
+
+## Register the wiki
 
 ### Codex
 
 ~~~sh
-codex mcp add lab-wiki-cloudflare \
-  --url https://lab-literature-wiki-mcp.drlab-mit.workers.dev/mcp \
-  --bearer-token-env-var DRL_MCP_TOKEN
+codex mcp add lab-wiki-cloudflare --url https://lab-literature-wiki-mcp.drlab-mit.workers.dev/mcp --bearer-token-env-var DRL_MCP_TOKEN
 ~~~
 
 For an existing wiki connection referencing `LAB_WIKI_MCP_TOKEN`, update its `bearer_token_env_var` to `"DRL_MCP_TOKEN"` in the active server table. Preserve the URL and other settings.
@@ -40,9 +38,7 @@ For an existing wiki connection referencing `LAB_WIKI_MCP_TOKEN`, update its `be
 ### Claude Code
 
 ~~~sh
-claude mcp add --scope user --transport http lab-wiki-cloudflare \
-  https://lab-literature-wiki-mcp.drlab-mit.workers.dev/mcp \
-  --header 'Authorization: Bearer ${DRL_MCP_TOKEN}'
+claude mcp add --scope user --transport http lab-wiki-cloudflare https://lab-literature-wiki-mcp.drlab-mit.workers.dev/mcp --header 'Authorization: Bearer ${DRL_MCP_TOKEN}'
 ~~~
 
 Keep the single quotes so the shell passes the literal placeholder. Claude Code expands it when connecting. For an existing entry update only the Authorization header reference in the original scope. Avoid exposing the prior value in diffs or logs.
