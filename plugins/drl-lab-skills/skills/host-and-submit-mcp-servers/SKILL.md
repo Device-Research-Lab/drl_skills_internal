@@ -1,6 +1,6 @@
 ---
 name: host-and-submit-mcp-servers
-description: Take a working MCP server through hosting selection, deployment, client verification, internal review submission and maintenance. Use for release planning, evidence collection or a review packet.
+description: Take a working MCP server through hosting selection, deployment, client verification, internal review submission, GitHub discovery and maintenance. Use for release planning, evidence collection or a review packet.
 ---
 
 # Host and submit MCP servers
@@ -129,7 +129,40 @@ Intake / reviewers / tracker / status:
 Decision / date / scope / conditions / next review:
 ~~~
 
-## 5. Maintain the approved release
+## 5. Publish an approved DRL reader for discovery
+
+For an authorized release of a DRL OAuth reader, publish discovery metadata as part of rollout after client verification. Skip infrastructure such as authorization services. For planning or review only, prepare a draft and leave the topic unchanged.
+
+1. In the server repository create root `mcp.json` on its default branch. Use the verified production URL, issuer, least-privilege resource scopes and actual tool names. Retain the existing client alias. Use a harmless documented lookup with public test data. This is a DRL discovery record, not an executable client configuration. Never include tokens, headers, secrets or launch commands.
+2. Validate with `python3 ../add-mcp-servers/scripts/discover.py --check /absolute/path/to/mcp.json` from this skill directory. Compare the record with live protected-resource metadata and tool discovery, then publish through the repository's usual review process.
+3. Once the manifest is readable on the default branch, run `gh repo edit Device-Research-Lab/<repository> --add-topic mcp-server` with the actual repository name. Preserve existing topics. If permission is denied, record the remaining maintainer action.
+4. Run `python3 ../add-mcp-servers/scripts/discover.py` and verify that the new entry appears exactly once, with the intended alias and endpoint. Check `gh search repos --owner Device-Research-Lab --topic mcp-server --json fullName` after indexing. Record the manifest commit, discovery result and read test in the release record.
+
+### Manifest format
+
+Replace every placeholder with observed production values. List every exposed tool. The verification arguments must match the chosen tool's schema.
+
+~~~json
+{
+  "version": 1,
+  "name": "<display name>",
+  "alias": "<client-alias>",
+  "description": "<short purpose>",
+  "transport": "streamable-http",
+  "url": "<verified HTTPS MCP URL>",
+  "auth": {
+    "type": "oauth",
+    "issuer": "<verified issuer URL>",
+    "scopes": ["<resource scope>"]
+  },
+  "tools": ["<read tool>"],
+  "verification": {"tool": "<read tool>", "arguments": {}}
+}
+~~~
+
+## 6. Maintain the approved release
+
+Keep the manifest synchronized with changes to endpoints, scopes, tools and verification calls. Recheck discovery after changes. On authorized retirement remove only the `mcp-server` topic before withdrawing the manifest and disabling the service.
 
 Keep the approved packet with [service owner]. Monitor availability, errors and access changes, test rotation, patch dependencies and rerun the matrix after releases. Compare the new tool definitions and data flow to the approved version. Recommend renewed review for new tools or writes, changed scopes, datasets, audience, provider, region, logging, retention or material incident fixes. Confirm [binding re-review triggers and cadence] locally.
 
